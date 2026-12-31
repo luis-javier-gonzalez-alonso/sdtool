@@ -86,9 +86,7 @@ int main(int argc, char *argv[])
     cardRca=sdFindRca(argv[1]);
     printf("[+] Found RCA for %s: %04X.\n",argv[1],cardRca);
 
-    sdStandbyAll(cardfd);
     sdReadCSD(cardfd, cardRca, csd);
-    sdActivate(cardfd, cardRca);
     oldCSD14=csd[14];
     switch (action) {
         case 0:

@@ -126,16 +126,6 @@ uint16_t sdFindRca(char* filename)
 }
 
 
-void sdActivate(int cardfd, uint16_t cardRca)
-{
-    sdSendCommand(cardfd, SD_SELECT, cardRca<<16, NULL, 0, 0, MMC_COMMAND_REPLY_R1B, NULL);
-}
-
-void sdStandbyAll(int cardfd)
-{
-    sdSendCommand(cardfd, SD_SELECT, 0, NULL, 0, 0 , MMC_COMMAND_REPLY_NONE, NULL);
-}
-
 void sdCSDSetCRC(uint8_t* csd)
 {
     uint8_t crc=0;
@@ -148,13 +138,48 @@ void sdCSDSetCRC(uint8_t* csd)
 
 void sdReadCSD(int cardfd, uint16_t cardRca, uint8_t* csd)
 {
-    uint32_t reply[4];
+    struct mmc_ioc_multi_cmd *multi;
+    uint32_t rcaArg = (uint32_t)cardRca << 16;
     uint8_t i;
-    sdSendCommand(cardfd, SD_READ_CSD, cardRca<<16, NULL, 0, 0, MMC_COMMAND_REPLY_R2, reply);
-    for(i=0; i<16; i++) {
-        csd[i]=reply[i/4]>>((3-(i%4))*8);
+
+    multi = calloc(1, sizeof(*multi) + 3 * sizeof(struct mmc_ioc_cmd));
+    if(multi == NULL) {
+        sdExitDeviceError(cardfd, "[-] Failed to allocate MMC multi-command buffer");
     }
 
+    multi->num_of_cmds = 3;
+
+    // 1. Put card into standby state (required before CMD9)
+    multi->cmds[0].opcode = SD_SELECT;
+    multi->cmds[0].arg = 0;
+    multi->cmds[0].flags = MMC_COMMAND_REPLY_NONE;
+
+    // 2. Read the 128-bit CSD register
+    multi->cmds[1].opcode = SD_READ_CSD;
+    multi->cmds[1].arg = rcaArg;
+    multi->cmds[1].flags = MMC_COMMAND_REPLY_R2;
+    multi->cmds[1].postsleep_min_us = 100000;
+    multi->cmds[1].postsleep_max_us = 100000;
+    multi->cmds[1].cmd_timeout_ms = 1000;
+    multi->cmds[1].data_timeout_ns = 1000000000;
+
+    // 3. Re-select card back into transfer state
+    multi->cmds[2].opcode = SD_SELECT;
+    multi->cmds[2].arg = rcaArg;
+    multi->cmds[2].flags = MMC_COMMAND_REPLY_R1B;
+
+    if(ioctl(cardfd, MMC_IOC_MULTI_CMD, multi) < 0) {
+        int savedErrno = errno;
+        free(multi);
+        errno = savedErrno;
+        sdExitDeviceError(cardfd, "[-] Failed to read CSD");
+    }
+
+    for(i=0; i<16; i++) {
+        csd[i] = multi->cmds[1].response[i/4] >> ((3 - (i % 4)) * 8);
+    }
+
+    free(multi);
 }
 
 void sdWriteCSD(int cardfd, uint8_t* csd)

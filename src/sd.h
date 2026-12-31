@@ -57,8 +57,6 @@ extern int sdOpenDevice(char* filename);
 extern void sdExitDeviceError(int fd, const char* error);
 extern int sdSendCommand(int cardfd, uint8_t cmd, uint32_t arg, uint8_t* data, uint16_t dataLen, uint8_t dataWr, uint32_t replyType, uint32_t* reply);
 extern uint16_t sdFindRca(char* filename);
-extern void sdActivate(int cardfd, uint16_t cardRca);
-extern void sdStandbyAll(int cardfd);
 extern void sdCSDSetCRC(uint8_t* csd);
 extern void sdReadCSD(int cardfd, uint16_t cardRca, uint8_t* csd);
 extern void sdWriteCSD(int cardfd, uint8_t* csd);
