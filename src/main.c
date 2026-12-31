@@ -53,7 +53,6 @@ void printHelp()
     printf("  status:   show current write protection setting\n");
     printf("  unlock:   disable write protection\n");
     printf("  lock:     enable temporary write protection\n");
-    printf("  permlock: enable permanent write protection\n");
     printf("  reset:    send go_idle_state command to all cards\n\n");
     printf("Example: ./sdtool /dev/mmcblk0 lock\n");
 }
@@ -85,8 +84,6 @@ int main(int argc, char *argv[])
         action=1;
     } else if(!strcmp(argv[2],"lock")) {
         action=2;
-    } else if(!strcmp(argv[2],"permlock")) {
-        action=3;
     } else if(!strcmp(argv[2],"reset")) {
         printf("[+] Done.\n");
         sdGoIdle(cardfd);
@@ -121,10 +118,6 @@ int main(int argc, char *argv[])
             permlockWarning(csd);
             csd[14] &=~0x30;
             csd[14] |= 0x10;
-            break;
-        case 3:
-            csd[14] &=~0x30;
-            csd[14] |= 0x20;
             break;
     }
     if(csd[14]!=oldCSD14) {
