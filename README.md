@@ -12,9 +12,12 @@ where device is the raw MMC block device (eg. /dev/mmcblk0) and command is one o
  * status: Show current write protection setting.
  * unlock: Disable write protection.
  * lock: Enable temporary write protection.
- * reset: Send go_idle_state command to all cards on the MMC bus (usually only one). This can sometime restart a stuck card without power cycling the card and host. Make sure it is unmounted first.
 
-> **Note on permanent write protection (`permlock`):** Although permanent write protection exists at the SD/MMC hardware level (the `PERM_WRITE_PROTECT` bit in the card's CSD register, which `status` still reports if already set), the `permlock` option has been intentionally removed from this version to avoid triggering it by mistake. If you need permanent write protection, refer to the original project: [BertoldVdb/sdtool](https://github.com/BertoldVdb/sdtool).
+> **Note on removed commands (`permlock`, `reset`):**
+> * **`permlock`:** Permanent write protection still exists at the SD/MMC hardware level (the `PERM_WRITE_PROTECT` bit in the card's CSD register, which `status` still reports if already set), but the `permlock` option was intentionally removed from this version to avoid triggering it by mistake.
+> * **`reset`:** Sending raw `CMD0` (`GO_IDLE_STATE`) to a live/mounted card (especially a system root SD card) can hang the OS or disrupt the kernel MMC driver, so the `reset` option was also removed. Unmount and re-insert the card or reboot instead.
+>
+> If you need either command, refer to the original project: [BertoldVdb/sdtool](https://github.com/BertoldVdb/sdtool).
 
 Note that you must be able to access the MMC device directly. Some SD card readers connect over USB and export a Mass
 Storage Device (ex. /dev/sda), which cannot be used. Preferably, you need an SD card reader that is connected directly to the CPU bus. This is commonly the case on embedded systems and laptops. You can check this by doing:

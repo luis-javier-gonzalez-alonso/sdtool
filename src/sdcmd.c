@@ -161,8 +161,3 @@ void sdWriteCSD(int cardfd, uint8_t* csd)
 {
     sdSendCommand(cardfd, SD_WRITE_CSD, 0, csd, 16, 1, MMC_COMMAND_REPLY_R1, NULL);
 }
-
-void sdGoIdle(int cardfd)
-{
-    sdSendCommand(cardfd, SD_GO_IDLE, 0, NULL, 0, 0, MMC_COMMAND_REPLY_NONE, NULL);
-}

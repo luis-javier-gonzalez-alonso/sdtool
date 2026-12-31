@@ -45,7 +45,6 @@
 #ifndef _SD_H
 #define _SD_H
 
-#define SD_GO_IDLE   (0)
 #define SD_SELECT    (7)
 #define SD_READ_CSD  (9)
 #define SD_WRITE_CSD (27)
@@ -63,7 +62,6 @@ extern void sdStandbyAll(int cardfd);
 extern void sdCSDSetCRC(uint8_t* csd);
 extern void sdReadCSD(int cardfd, uint16_t cardRca, uint8_t* csd);
 extern void sdWriteCSD(int cardfd, uint8_t* csd);
-extern void sdGoIdle(int cardfs);
 
 //main.c
 extern int displayWpState(uint8_t* csd);
