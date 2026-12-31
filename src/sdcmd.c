@@ -92,8 +92,8 @@ int sdSendCommand(int cardfd, uint8_t cmd, uint32_t arg, uint8_t* data, uint16_t
 
 uint16_t sdFindRca(char* filename)
 {
-    unsigned int rca;
-    unsigned int controller;
+    unsigned int rca = 0;
+    unsigned int controller = 0;
     DIR *dir, *dir2;
     char devname[16];
     char blockDevPath[512];
@@ -101,15 +101,19 @@ uint16_t sdFindRca(char* filename)
     int i;
     for(i=strlen(filename)-1; (i>0) && filename[i-1]!='/'; i--);
     strncpy(devname,filename+i,sizeof(devname)-1);
+    devname[sizeof(devname)-1] = '\0';
     if ((dir = opendir ("/sys/bus/mmc/devices/")) != NULL) {
         while ((entry = readdir (dir)) != NULL) {
             if(!strcmp(entry->d_name,".") || !strcmp(entry->d_name,"..")) continue;
             snprintf (blockDevPath, sizeof(blockDevPath), "/sys/bus/mmc/devices/%s/block/%s", entry->d_name,devname);
             if((dir2 = opendir (blockDevPath)) != NULL) {
-                sscanf(entry->d_name,"mmc%u:%4x",&controller,&rca);
-                closedir(dir);
+                int parsed = sscanf(entry->d_name,"mmc%u:%4x",&controller,&rca);
                 closedir(dir2);
-                return rca;
+                if(parsed == 2) {
+                    closedir(dir);
+                    return rca;
+                }
+                break;
             }
         }
         closedir (dir);

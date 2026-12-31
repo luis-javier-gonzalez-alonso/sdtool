@@ -24,3 +24,19 @@ $ ls /dev/mmcblk*
 If you see some devices you are good to go.
 
 Compile from source on the target Linux system with `make`.
+
+## Building for `linux/arm64` from macOS (or any Docker host)
+
+Using Docker (e.g. via Colima or Docker Desktop on macOS), you can build a statically linked 64-bit `linux/arm64` (`aarch64`) binary that runs on any 64-bit ARM64 Linux system (including Raspberry Pi Zero 2 W, Pi 3, Pi 4, and Pi 5 running a 64-bit OS):
+
+```
+$ colima start   # if using Colima and not already running
+$ make linux-arm64
+```
+
+This compiles `dist/sdtool-linux-arm64` inside an ephemeral `alpine:3.21` (`linux/arm64`) container (`docker run --rm`, no `buildx` required and no leftover images) with musl libc static linking so it has no glibc version dependencies. Copy it to the target device and run with `sudo`:
+
+```
+$ scp dist/sdtool-linux-arm64 pi@<host>:~/sdtool
+$ ssh pi@<host> 'sudo ./sdtool /dev/mmcblk0 status'
+```

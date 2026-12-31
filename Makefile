@@ -30,8 +30,14 @@ CCARCH=
 CC=$(CCARCH)gcc
 STRIP=$(CCARCH)strip
 
-CFLAGS=-c -Wall -Werror 
-LDFLAGS=
+EXTRA_CFLAGS=
+EXTRA_LDFLAGS=
+CFLAGS=-c -Wall -Werror $(EXTRA_CFLAGS)
+LDFLAGS=$(EXTRA_LDFLAGS)
+
+DOCKER?=docker
+ALPINE_IMAGE?=alpine:3.21
+DIST_DIR?=dist
 
 EXECUTABLE=sdtool
 INCLUDES=sd.h sdlinux.h
@@ -40,6 +46,8 @@ SOURCES=main.c sdcmd.c crc.c
 OBJECTS_OBJ=$(addprefix obj/,$(SOURCES:.c=.o))
 INCLUDES_SRC=$(addprefix src/,$(INCLUDES))
 SOURCES_SRC=$(addprefix src/,$(SOURCES))
+
+.PHONY: all clean nice linux-arm64
 
 all: $(EXECUTABLE)
 	
@@ -54,7 +62,26 @@ obj/%.o: src/%.c $(INCLUDES_SRC)
 
 clean:
 	rm -f $(OBJECTS_OBJ) $(EXECUTABLE)
-	rm -rf obj/ bak/
+	rm -rf obj/ bak/ $(DIST_DIR)/
+
+linux-arm64:
+	@if ! $(DOCKER) info >/dev/null 2>&1; then \
+		echo "[-] Docker daemon is not running. On macOS with Colima, start it with: colima start" >&2; \
+		exit 1; \
+	fi
+	@mkdir -p $(DIST_DIR)
+	$(DOCKER) run --rm --platform linux/arm64 \
+		-v "$(CURDIR):/src:ro" \
+		-v "$(CURDIR)/$(DIST_DIR):/out" \
+		$(ALPINE_IMAGE) sh -eu -c '\
+			apk add --no-cache gcc musl-dev linux-headers make; \
+			cp -r /src/Makefile /src/src /tmp/; \
+			cd /tmp; \
+			make EXTRA_CFLAGS="-O2" EXTRA_LDFLAGS="-static"; \
+			cp /tmp/$(EXECUTABLE) /out/$(EXECUTABLE)-linux-arm64; \
+			chown "$$(stat -c %u:%g /out)" /out/$(EXECUTABLE)-linux-arm64 2>/dev/null || true'
+	@echo "[+] Built $(DIST_DIR)/$(EXECUTABLE)-linux-arm64"
+	@file "$(DIST_DIR)/$(EXECUTABLE)-linux-arm64"
 
 nice:
 	mkdir -p bak/
