@@ -64,7 +64,7 @@ extern void sdReadCSD(int cardfd, uint16_t cardRca, uint8_t* csd);
 extern void sdWriteCSD(int cardfd, uint8_t* csd);
 
 //main.c
-extern int displayWpState(uint8_t* csd);
+extern void displayWpState(uint8_t* csd);
 extern void printHelp();
 extern void permlockWarning(uint8_t* csd);
 

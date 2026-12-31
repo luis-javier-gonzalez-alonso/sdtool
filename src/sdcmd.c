@@ -46,7 +46,7 @@ void sdExitDeviceError(int fd, const char* error)
     printf("Error %d\n",errno);
     perror(error);
     close(fd);
-    exit(-1);
+    exit(EXIT_FAILURE);
 }
 
 int sdSendCommand(int cardfd, uint8_t cmd, uint32_t arg, uint8_t* data, uint16_t dataLen, uint8_t dataWr, uint32_t replyType, uint32_t* reply)

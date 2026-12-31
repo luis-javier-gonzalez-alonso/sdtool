@@ -29,22 +29,17 @@
 
 #include "sd.h"
 
-int displayWpState(uint8_t* csd)
+void displayWpState(uint8_t* csd)
 {
-    int retVal;
     printf("[+] Write protection state: ");
     if(csd[14]&0x20) {
         printf("Permanent");
-        retVal=-1;
     } else if(csd[14]&0x10) {
         printf("Temporary");
-        retVal=-2;
     } else {
         printf("Off");
-        retVal=-3;
     }
     printf(".\n");
-    return retVal;
 }
 
 void printHelp()
@@ -74,9 +69,8 @@ int main(int argc, char *argv[])
 
     if(argc!=3) {
         printHelp();
-        exit(0);
+        exit(EXIT_FAILURE);
     }
-    cardfd = sdOpenDevice(argv[1]);
     if(!strcmp(argv[2],"status")) {
         action=0;
     } else if(!strcmp(argv[2],"unlock")) {
@@ -86,8 +80,9 @@ int main(int argc, char *argv[])
     } else {
         printf("Invalid command: %s\n\n\n",argv[2]);
         printHelp();
-        exit(0);
+        exit(EXIT_FAILURE);
     }
+    cardfd = sdOpenDevice(argv[1]);
     cardRca=sdFindRca(argv[1]);
     printf("[+] Found RCA for %s: %04X.\n",argv[1],cardRca);
 
@@ -103,8 +98,9 @@ int main(int argc, char *argv[])
                 printf("%02X",csd[i]);
             }
             printf(".\n");
-            exit(displayWpState(csd));
-            break;
+            displayWpState(csd);
+            close(cardfd);
+            return 0;
         case 1:
             permlockWarning(csd);
             csd[14] &=~0x30;
@@ -122,5 +118,7 @@ int main(int argc, char *argv[])
     } else {
         printf("[+] CSD unchanged.\n");
     }
-    return displayWpState(csd);
+    displayWpState(csd);
+    close(cardfd);
+    return 0;
 }
